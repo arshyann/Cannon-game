@@ -1,0 +1,249 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="theme-color" content="#0b0e14" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <title>CHAOS CLUB — Arena Party</title>
+  <link rel="preconnect" href="https://cdnjs.cloudflare.com" crossorigin />
+  <link rel="stylesheet" href="./styles.css?v=20261225" />
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/peerjs/1.5.5/peerjs.min.js" defer></script>
+  <script src="./game.js?v=20261225" defer></script>
+</head>
+<body>
+  <noscript>JavaScript is required to run Chaos Club.</noscript>
+
+  <header class="topbar" id="topbar" role="banner">
+    <div class="brand" id="brandHome" tabindex="0" role="button" aria-label="Return to Home">
+      <span class="brand-icon" aria-hidden="true">CC</span>
+      <span class="brand-text">CHAOS CLUB</span>
+    </div>
+    <div class="topbar-actions">
+      <span class="badge" id="networkBadge">
+        <span class="dot" id="navDot"></span>
+        <span id="navStatus">Offline Ready</span>
+      </span>
+      <button type="button" class="btn-secondary compact" id="btnMute" aria-pressed="false">SFX On</button>
+      <button type="button" class="btn-secondary compact" id="btnSpriteInfo" aria-label="Sprite Sheet Status">Sprites</button>
+    </div>
+  </header>
+
+  <main id="appRoot">
+    <section id="screen-home" class="screen active" aria-label="Home Screen">
+      <div class="container">
+        <div class="card hero">
+          <div class="hero-eyebrow">PEER-TO-PEER ARENA SUITE</div>
+          <h1>CHAOS CLUB</h1>
+          <p class="hero-sub">11 distinct minigames with separate hazards, cover layouts, dual-stick mobile controls, bot AI, and live spectator switching.</p>
+
+          <div class="form-stack">
+            <label class="field-label" for="usernameInput">Player Callsign</label>
+            <input id="usernameInput" type="text" maxlength="16" placeholder="Enter username (e.g. Arshyan)" autocomplete="nickname" />
+
+            <div class="hero-actions">
+              <button id="btnCreateParty" type="button" class="btn-primary">Create Party</button>
+              <button id="btnQuickMatch" type="button" class="btn-emerald">Quick Solo Test</button>
+            </div>
+
+            <div class="join-row">
+              <input id="joinCodeInput" type="text" maxlength="6" placeholder="ROOM CODE" autocapitalize="characters" spellcheck="false" />
+              <button id="btnJoinParty" type="button" class="btn-secondary">Join Room</button>
+            </div>
+          </div>
+
+          <div class="meta-strip">
+            <span class="meta-chip" id="assetStatusChip">objects.png: Checking</span>
+            <span class="meta-chip">Max 8 Players</span>
+            <span class="meta-chip">WebAudio Synth</span>
+          </div>
+        </div>
+
+        <div class="card section-card">
+          <div class="section-head">
+            <h2>All 11 Minigames</h2>
+            <span class="muted-label">Tap any card to launch immediately</span>
+          </div>
+          <div id="homeGamesGrid" class="games-strip"></div>
+        </div>
+
+        <div class="card section-card">
+          <div class="section-head">
+            <h2>Controls &amp; Sheet Guide</h2>
+            <span class="muted-label">4&times;4 Grid Mapping</span>
+          </div>
+          <div class="guide-grid">
+            <div class="guide-box">
+              <strong>Mobile / Touch</strong>
+              <p>Left pad spawns a floating joystick. Right cluster holds Dash (3s cooldown) and mode-specific Fire or Slash.</p>
+            </div>
+            <div class="guide-box">
+              <strong>Desktop / Keyboard</strong>
+              <p>WASD or Arrow keys to move, Space to Dash, F or J to Fire/Slash, Esc to toggle chat or exit.</p>
+            </div>
+            <div class="guide-box">
+              <strong>Sprite Keying</strong>
+              <p>Loads <code>./objects.png</code> and keys out near-black backing in memory so obstacles and units avoid solid boxes.</p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="screen-lobby" class="screen" aria-label="Party Lobby">
+      <div class="container">
+        <div class="card room-bar">
+          <div class="room-meta">
+            <span class="muted-label">Room Code</span>
+            <div class="code-row">
+              <span id="lobbyRoomCode" class="code-big">------</span>
+              <button type="button" class="btn-secondary compact" id="btnCopyCode">Copy</button>
+              <button type="button" class="btn-secondary compact" id="btnAddBot">+ Bot</button>
+              <button type="button" class="btn-secondary compact" id="btnClearBots">Clear Bots</button>
+              <button type="button" class="btn-danger compact" id="btnLeaveRoom">Leave</button>
+            </div>
+          </div>
+          <div class="room-cta">
+            <div class="selected-readout">
+              <span class="muted-label">Selected Mode</span>
+              <strong id="lobbySelectedGame">Blade Brawl</strong>
+            </div>
+            <button type="button" class="btn-emerald" id="btnStartGame">Start Game</button>
+          </div>
+        </div>
+
+        <div class="lobby-grid">
+          <div class="card">
+            <div class="section-head">
+              <h3>Roster (<span id="playerCount">1</span>/8)</h3>
+              <span class="muted-label" id="lobbyHostTag">Host Authority</span>
+            </div>
+            <div id="lobbyPlayers" class="players-grid"></div>
+
+            <div class="section-head section-gap">
+              <h3>Select Minigame</h3>
+              <span class="muted-label">Each mode alters arena &amp; rules</span>
+            </div>
+            <div id="lobbyGamesGrid" class="games-strip"></div>
+          </div>
+
+          <aside class="card chat-box" aria-label="Lobby Chat">
+            <div class="chat-head">
+              <strong>Room Chat</strong>
+              <span class="muted-label" id="peerCountLabel">Local + Bots</span>
+            </div>
+            <div id="chatLog" class="chat-log" aria-live="polite"></div>
+            <form id="chatForm" class="chat-form">
+              <input id="chatInput" type="text" maxlength="140" placeholder="Send message to room..." />
+              <button type="submit" class="btn-primary compact">Send</button>
+            </form>
+          </aside>
+        </div>
+      </div>
+    </section>
+
+    <section id="screen-game" class="screen" aria-label="Active Arena">
+      <div id="canvasStage">
+        <canvas id="gameCanvas"></canvas>
+      </div>
+
+      <div class="hud-top">
+        <div class="hud-group">
+          <button type="button" class="hud-pill danger" id="btnExitGame">Exit</button>
+          <button type="button" class="hud-pill" id="btnRestartGame">Restart</button>
+          <button type="button" class="hud-pill" id="btnFullscreen">FS</button>
+        </div>
+
+        <div class="hud-pill hud-center">
+          <span id="hudGameName">Game</span>
+          <span class="sep">|</span>
+          <span id="hudTimer" class="amber">45s</span>
+          <span class="sep">|</span>
+          <span id="hudScore" class="emerald">0 pts</span>
+        </div>
+
+        <div class="hud-group">
+          <span class="hud-pill" id="hudAlive">Alive: 4</span>
+          <span class="hud-pill" id="hudHp">HP: 100</span>
+          <button type="button" class="hud-pill" id="btnIgChat">Chat</button>
+        </div>
+      </div>
+
+      <div id="gameBanner" class="hidden" role="status" aria-live="polite"></div>
+      <div id="killFeed" aria-live="polite"></div>
+
+      <div id="joystickTouchPad" class="hidden"></div>
+      <div id="joystickZone" class="hidden">
+        <div id="joystickRing"></div>
+        <div id="joystickKnob"></div>
+      </div>
+
+      <div class="action-cluster">
+        <button id="dashBtn" type="button" class="hidden" aria-label="Dash">
+          <div id="dashCdFill"></div>
+          <span id="dashCdLabel">DASH</span>
+        </button>
+        <button id="fireBtn" type="button" class="hidden" aria-label="Primary Action">FIRE</button>
+      </div>
+
+      <div id="spectatorBar" class="hidden">
+        <div class="hud-pill spec-pill">
+          <button type="button" class="btn-secondary compact" id="btnSpecPrev">Prev</button>
+          <span id="spectateName">Spectating: NovaBot</span>
+          <button type="button" class="btn-secondary compact" id="btnSpecNext">Next</button>
+        </div>
+      </div>
+
+      <aside id="igChatDrawer" aria-label="In-Game Chat">
+        <div class="chat-head">
+          <strong>In-Game Chat</strong>
+          <button type="button" class="btn-secondary compact" id="btnCloseIgChat">Close</button>
+        </div>
+        <div id="igChatLog" class="chat-log" aria-live="polite"></div>
+        <form id="igChatForm" class="chat-form">
+          <input id="igChatInput" type="text" maxlength="140" placeholder="Quick callout..." />
+          <button type="submit" class="btn-primary compact">Send</button>
+        </form>
+      </aside>
+
+      <div id="countdownOverlay" class="hidden">
+        <div class="countdown-card">
+          <div id="countdownNum">3</div>
+          <div id="countdownLabel">Get Ready</div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <div id="resultsModal" class="modal-bg hidden" role="dialog" aria-modal="true" aria-labelledby="resultsTitle">
+    <div class="card modal">
+      <div class="modal-eyebrow">MATCH COMPLETE</div>
+      <h2 id="resultsTitle">Winner</h2>
+      <p id="resultsSubtitle" class="muted-label"></p>
+      <div id="resultsList" class="results-list"></div>
+      <div class="modal-actions">
+        <button type="button" class="btn-primary" id="btnRematch">Rematch</button>
+        <button type="button" class="btn-emerald" id="btnNextMode">Next Mode</button>
+        <button type="button" class="btn-secondary" id="btnBackLobby">Lobby</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="spriteModal" class="modal-bg hidden" role="dialog" aria-modal="true" aria-labelledby="spriteModalTitle">
+    <div class="card modal">
+      <h2 id="spriteModalTitle">Sprite Sheet Diagnostics</h2>
+      <p id="spriteDiagText" class="muted-label">Inspecting ./objects.png keying state.</p>
+      <div class="diag-preview-wrap">
+        <canvas id="spritePreviewCanvas" width="256" height="256"></canvas>
+      </div>
+      <div class="modal-actions">
+        <button type="button" class="btn-primary" id="btnReloadSprites">Reload Sheet</button>
+        <button type="button" class="btn-secondary" id="btnCloseSpriteModal">Close</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="toastBox" aria-live="polite"></div>
+</body>
+</html>
